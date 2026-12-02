@@ -21,7 +21,7 @@ Estado al 2 de diciembre de 2026. Los workflows de `dev` y `main` tienen ejecuci
 - [x] Instalar Supabase CLI 3.5.0 e inicializar configuración local aislada en `hotel-system/supabase/`. Arrancaron Auth, API y PostgreSQL; `GET /auth/v1/health` devolvió `200`. Se detuvo el stack conservando el volumen porque Docker publicó los puertos en `0.0.0.0` aun con una red configurada para `127.0.0.1`. La creación de `Hotel ISA E2E` en la nube fue rechazada por el límite gratuito; la base del hotel no se modificó.
 - [ ] Completar el esquema local y los datos/cuentas ficticias para E2E. Los contratos de auditoría no son un DDL ejecutable del hotel.
 - [x] Ejecutar localmente 17 pruebas E2E de flujos públicos en Chromium: portada, búsqueda, catálogo, registro y rutas protegidas; 17 aprobadas. No cubren operaciones con base de datos.
-- [ ] Verificar las 17 pruebas E2E públicas en un run aprobado de CI en `dev`.
+- [x] Verificar las 17 pruebas E2E públicas en [GitHub Actions dev #7](https://github.com/19Suga/hotel-isa/actions/runs/46902205873): ambos jobs aprobados, incluido Chromium y Playwright.
 - [ ] Ejecutar las 15 pruebas E2E operativas PE01-PE15 con Supabase local, esquema y cuentas ficticias.
 - [ ] Revisar la auditoría de dependencias: `npm ci` reportó 26 avisos y `npm audit --omit=dev` encontró 1 aviso alto y 1 bajo relacionados con React Router. No aplicar actualizaciones automáticas sin repetir pruebas.
 
