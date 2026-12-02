@@ -24,6 +24,7 @@ Estado al 2 de diciembre de 2026. Las comprobaciones marcadas como locales aún 
 
 ## Rama main y despliegue
 
+- [x] Preparar `.github/workflows/main.yml` para construir y publicar `hotel-isa` en Docker Hub en cada push a `main`; requiere cuatro secretos de GitHub.
 - [ ] Validar `Dockerfile` y crear/verificar `docker-compose.yml`.
 - [ ] Construir la imagen y publicarla en Docker Hub desde cada push a `main`.
 - [ ] Preparar Terraform para VM Ubuntu 24.04, VCN/subred e IP pública en OCI.
