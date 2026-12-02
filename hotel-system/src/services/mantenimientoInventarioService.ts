@@ -1,0 +1,17 @@
+import { executeRpc } from '../repositories/rpcRepository'
+
+export type ArticuloInventario = { id: string; codigo: string | null; nombre: string; descripcion: string | null; categoria: string; unidad_medida: string; stock_actual: number; stock_minimo: number | null; activo: boolean }
+export type IncidenciaMantenimiento = { id: string; codigo: string; categoria: string; subcategoria: string | null; titulo: string; descripcion: string; prioridad: string; estado: string; habitacion_id: string | null; habitacion_num: string | null; area_afectada: string | null; asignado_a_id: string | null; asignado_a: string | null; solucion: string | null; created_at: string }
+
+export const listarArticulosInventario = async () => await executeRpc('rpc_inventario_articulos') as ArticuloInventario[]
+export const listarMovimientosInventario = (articuloId?: string) => executeRpc('rpc_inventario_historial', { p_articulo_id: articuloId ?? null })
+export const registrarMovimientoInventario = (articuloId: string, tipo: 'entrada' | 'salida' | 'ajuste', cantidad: number, motivo: string, clave: string) => executeRpc('rpc_inventario_registrar_movimiento', { p_articulo_id: articuloId, p_tipo: tipo, p_cantidad: cantidad, p_motivo: motivo, p_clave_operacion: clave })
+export const crearArticuloInventario = (nombre: string, categoria: string, unidad: string, codigo: string | null, descripcion: string | null, stockMinimo: number | null) => executeRpc('rpc_inventario_crear_articulo', { p_nombre: nombre, p_categoria: categoria, p_unidad: unidad, p_codigo: codigo, p_descripcion: descripcion, p_stock_minimo: stockMinimo })
+export const actualizarArticuloInventario = (id: string, nombre: string, categoria: string, unidad: string, descripcion: string | null, stockMinimo: number | null, activo: boolean) => executeRpc('rpc_inventario_actualizar_articulo', { p_id: id, p_nombre: nombre, p_categoria: categoria, p_unidad: unidad, p_descripcion: descripcion, p_stock_minimo: stockMinimo, p_activo: activo })
+export const listarColaMantenimiento = async () => await executeRpc('rpc_mantenimiento_cola') as IncidenciaMantenimiento[]
+export const listarMisTareasMantenimiento = async () => await executeRpc('rpc_mantenimiento_mis_tareas') as IncidenciaMantenimiento[]
+export const registrarAveriaMantenimiento = (titulo: string, descripcion: string, subcategoria: string, prioridad: string, habitacionId: string | null, area: string | null) => executeRpc('rpc_mantenimiento_reportar', { p_titulo: titulo, p_descripcion: descripcion, p_subcategoria: subcategoria, p_prioridad: prioridad, p_habitacion_id: habitacionId, p_area: area })
+export const asignarAveriaMantenimiento = (incidenciaId: string, personalId: string) => executeRpc('rpc_mantenimiento_asignar', { p_incidencia_id: incidenciaId, p_personal_id: personalId })
+export const actualizarAveriaMantenimiento = (incidenciaId: string, estado: string, observacion: string, solucion: string) => executeRpc('rpc_mantenimiento_actualizar', { p_incidencia_id: incidenciaId, p_estado: estado, p_observacion: observacion || null, p_solucion: solucion || null })
+export const historialMantenimiento = (incidenciaId: string) => executeRpc('rpc_mantenimiento_historial', { p_incidencia_id: incidenciaId })
+export const consumirMaterialMantenimiento = (articuloId: string, incidenciaId: string, cantidad: number, motivo: string, clave: string) => executeRpc('rpc_inventario_consumir_mantenimiento', { p_articulo_id: articuloId, p_incidencia_id: incidenciaId, p_cantidad: cantidad, p_motivo: motivo || null, p_clave_operacion: clave })

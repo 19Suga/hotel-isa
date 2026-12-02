@@ -1,0 +1,76 @@
+@page comprobante-hotel {
+  size: A4;
+  margin: 12mm 13mm;
+}
+
+@media print {
+  body:has(.fac-root) { background: #fff; color: #251f1b; }
+  body:has(.fac-root) .cb-wrap,
+  .fac-root .fac-actions-bar { display: none !important; }
+
+  .fac-root {
+    --factura-tinta: #251f1b;
+    --factura-secundario: #54453b;
+    --factura-acento: #6a303b;
+    --factura-linea: #cbbca8;
+    min-height: 0;
+    background: #fff;
+    page: comprobante-hotel;
+  }
+
+  .fac-root .fac-doc {
+    color: var(--factura-tinta);
+    background: #fff;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+    margin: 0;
+    overflow: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .fac-doc .fac-header {
+    background: #f4ebe0;
+    border-top: 3px solid var(--factura-acento);
+    border-bottom: 1px solid #ad906c;
+    padding: 15px 17px;
+    gap: 9px;
+    break-inside: avoid;
+  }
+  .fac-doc .fac-hotel-brand, .fac-doc .fac-invoice-code, .fac-doc .fac-footer-logo { color: var(--factura-acento); font-weight: 600; }
+  .fac-doc .fac-hotel-brand { font-size: 24pt; }
+  .fac-doc .fac-invoice-code { font-size: 17pt; }
+  .fac-doc .fac-hotel-sub, .fac-doc .fac-invoice-date, .fac-doc .fac-footer-note,
+  .fac-doc .fac-info-key, .fac-doc .fac-table-desc, .fac-doc .fac-pago-tipo {
+    color: var(--factura-secundario);
+    font-size: 8.5pt;
+  }
+  .fac-doc .fac-invoice-label, .fac-doc .fac-info-block-label, .fac-doc .fac-table-title { color: var(--factura-acento); font-size: 9pt; }
+  .fac-doc .fac-estado-bar { padding: 8px 17px; background: #faf6ef; border-color: var(--factura-linea); break-after: avoid; }
+  .fac-doc .fac-estado-text { color: var(--factura-acento); font-size: 8.5pt; }
+  .fac-doc .fac-estado-dot { background: var(--factura-acento); }
+  .fac-doc .fac-body { padding: 17px 17px 13px; }
+  .fac-doc .fac-grid-2 { grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 15px; break-inside: avoid; }
+  .fac-doc .fac-info-block-label, .fac-doc .fac-table-title { margin-bottom: 7px; break-after: avoid; }
+  .fac-doc .fac-info-row { margin-bottom: 5px; overflow-wrap: anywhere; }
+  .fac-doc .fac-info-val, .fac-doc .fac-table td, .fac-doc .fac-table td:last-child,
+  .fac-doc .fac-total-val, .fac-doc .fac-pago-info { color: var(--factura-tinta); font-size: 10pt; }
+  .fac-doc .fac-table { margin-bottom: 14px; }
+  .fac-doc .fac-table thead { display: table-header-group; }
+  .fac-doc .fac-table th { background: #f2e8dc; color: var(--factura-acento); font-size: 8pt; padding: 6px 5px; border-color: #ad906c; }
+  .fac-doc .fac-table td { padding: 7px 5px; border-color: var(--factura-linea); }
+  .fac-doc .fac-table tr, .fac-doc .fac-totales, .fac-doc .fac-pago-item, .fac-doc .fac-footer-doc { break-inside: avoid; }
+  .fac-doc .fac-totales { padding: 8px 10px; background: #faf6ef; border: 1px solid var(--factura-linea); border-top: 2px solid var(--factura-acento); }
+  .fac-doc .fac-total-row { padding: 4px 0; }
+  .fac-doc .fac-divider { background: var(--factura-linea); margin: 4px 0; }
+  .fac-doc .fac-total-key, .fac-doc .fac-total-key.bold { color: var(--factura-tinta); font-size: 9.5pt; }
+  .fac-doc .fac-total-val.gold { color: var(--factura-acento); font-size: 16pt; font-weight: 600; }
+  .fac-doc .fac-total-val.green, .fac-doc .fac-pago-monto[data-estado='aprobado'] { color: #205a3b; }
+  .fac-doc .fac-total-val.red, .fac-doc .fac-pago-monto { color: #7b2b34; }
+  .fac-doc .fac-pago-monto[data-estado='pendiente'] { color: #735118; }
+  .fac-doc .fac-pagos { margin-top: 13px; padding: 9px 10px; border: 1px solid var(--factura-linea); background: #fff; }
+  .fac-doc .fac-pago-item { padding: 6px 0; border-color: var(--factura-linea); }
+  .fac-doc .fac-footer-doc { padding: 10px 17px; background: #f4ebe0; border-color: var(--factura-linea); gap: 7px; }
+}

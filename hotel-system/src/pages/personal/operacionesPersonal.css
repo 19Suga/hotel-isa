@@ -1,0 +1,109 @@
+.operacion-personal {
+  display: grid;
+  gap: 20px;
+  max-width: 1180px;
+  color: #f3f0e9;
+}
+
+.operacion-personal > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.operacion-personal button {
+  border: 1px solid #68522e;
+  border-radius: 9px;
+  background: #24201b;
+  color: #f3e6cb;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.operacion-personal button:hover:not(:disabled) {
+  background: #43351e;
+  border-color: #c9a657;
+}
+
+.operacion-personal button[aria-pressed='true'],
+.operacion-personal button[type='submit'] {
+  background: #c9a657;
+  border-color: #c9a657;
+  color: #181613;
+  font-weight: 700;
+}
+
+.operacion-personal button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.operacion-personal form,
+.operacion-personal article,
+.operacion-personal > section {
+  padding: 20px;
+  border: 1px solid #37312a;
+  border-radius: 14px;
+  background: #17171b;
+}
+
+.operacion-personal form {
+  display: grid;
+  gap: 14px;
+}
+
+.operacion-personal label {
+  display: grid;
+  gap: 7px;
+  color: #c9bba2;
+  font-size: 0.9rem;
+}
+
+.operacion-personal input,
+.operacion-personal select,
+.operacion-personal textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid #544731;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #1e1e24;
+  color: #f5f2eb;
+  font: inherit;
+}
+
+.operacion-personal input:focus,
+.operacion-personal select:focus,
+.operacion-personal textarea:focus {
+  outline: 2px solid #c9a657;
+  outline-offset: 1px;
+}
+
+.operacion-personal h2,
+.operacion-personal h3 {
+  margin: 0 0 12px;
+  color: #d4b260;
+  font-family: Georgia, serif;
+}
+
+.operacion-personal p[role='alert'] {
+  padding: 14px 16px;
+  border: 1px solid #8b4747;
+  border-radius: 9px;
+  background: #2b191d;
+  color: #ffb8b8;
+}
+
+.operacion-personal p[role='status'] {
+  color: #d3b970;
+}
+
+@media (max-width: 640px) {
+  .operacion-personal form,
+  .operacion-personal article,
+  .operacion-personal > section {
+    padding: 14px;
+  }
+}

@@ -1,0 +1,41 @@
+name: Pruebas web en dev
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calidad-web:
+    name: TypeScript, ESLint y Vitest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: hotel-system
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: hotel-system/package-lock.json
+
+      - name: Instalar dependencias del lockfile
+        run: npm ci
+
+      - name: Analizar código
+        run: npm run lint
+
+      - name: Ejecutar pruebas unitarias y de integración
+        run: npm run test:run
+
+      - name: Verificar TypeScript y compilar web
+        run: npm run build
