@@ -20,6 +20,7 @@ Estado al 2 de diciembre de 2026. Las comprobaciones marcadas como locales aún 
 - [ ] Clasificar y demostrar al menos 15 pruebas unitarias y 15 de integración.
 - [ ] Preparar Supabase aislado con datos y cuentas ficticias para E2E.
 - [ ] Ejecutar y demostrar al menos 15 pruebas E2E aprobadas en CI.
+- [ ] Revisar la auditoría de dependencias: `npm ci` reportó 26 avisos y `npm audit --omit=dev` encontró 1 aviso alto y 1 bajo relacionados con React Router. No aplicar actualizaciones automáticas sin repetir pruebas.
 
 ## Rama main y despliegue
 
