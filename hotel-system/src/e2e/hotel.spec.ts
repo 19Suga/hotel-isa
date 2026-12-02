@@ -80,9 +80,8 @@ test('PE04 — Acceso denegado a ruta del personal como cliente', async ({ page 
 test('PE05 — Ver lista de reservas como administrador', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/personal/reservas')
-  await page.waitForTimeout(2000)
-  await expect(page.locator('.tabla-wrapper').first()).toBeVisible({ timeout: 8000 })
-  await expect(page.locator('.tabla-wrapper').getByText('RES-2026-000001', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Reservas' })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('cell', { name: 'RES-2026-000001' })).toBeVisible()
 })
 
 // ════════════════════════════════════════════════════
@@ -92,9 +91,9 @@ test('PE05 — Ver lista de reservas como administrador', async ({ page }) => {
 test('PE06 — Abrir modal de nueva reserva', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/personal/reservas')
-  await page.waitForSelector('.btn-nueva', { timeout: 8000 })
-  await page.click('.btn-nueva')
-  await expect(page.locator('.modal-overlay')).toBeVisible({ timeout: 5000 })
+  await page.getByRole('button', { name: /Nueva reserva/i }).click()
+  await expect(page.locator('.rv-modal')).toBeVisible()
+  await expect(page.locator('.rv-modal')).toContainText('Registro desde recepción')
 })
 
 // ════════════════════════════════════════════════════
@@ -104,9 +103,8 @@ test('PE06 — Abrir modal de nueva reserva', async ({ page }) => {
 test('PE07 — Ver lista de habitaciones con estados', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/personal/habitaciones')
-  await page.waitForTimeout(2000)
-  await expect(page.locator('.hab-grid').first()).toBeVisible({ timeout: 8000 })
-  await expect(page.locator('.hab-grid .hb-card-num', { hasText: 'E2E101' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Habitaciones' })).toBeVisible()
+  await expect(page.getByText('E2E101', { exact: false }).first()).toBeVisible()
 })
 
 // ════════════════════════════════════════════════════
@@ -116,9 +114,8 @@ test('PE07 — Ver lista de habitaciones con estados', async ({ page }) => {
 test('PE08 — Ver módulo de auditoría como administrador', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/personal/auditoria')
-  await page.waitForTimeout(2000)
-  await expect(page.locator('.content').first()).toBeVisible({ timeout: 8000 })
-  expect(page.url()).toContain('/personal/auditoria')
+  await expect(page.getByRole('heading', { name: 'Auditoría' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Pausar/ })).toBeVisible()
 })
 
 // ════════════════════════════════════════════════════
@@ -143,8 +140,8 @@ test('PE09 — Ver dashboard con datos reales', async ({ page }) => {
 test('PE10 — Ver reportes con datos', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/personal/reportes')
-  await page.waitForTimeout(2000)
-  await expect(page.locator('.kpi-card').first()).toBeVisible({ timeout: 8000 })
+  await expect(page.getByRole('heading', { name: 'Reportes' })).toBeVisible()
+  await expect(page.getByText('Hab. E2E101', { exact: false }).first()).toBeVisible()
 })
 
 // ════════════════════════════════════════════════════
@@ -154,23 +151,21 @@ test('PE10 — Ver reportes con datos', async ({ page }) => {
 test('PE11 — Ver tareas de housekeeping', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/personal/housekeeping')
-  await page.waitForTimeout(2000)
-  await expect(page.locator('.content').first()).toBeVisible({ timeout: 8000 })
-  expect(page.url()).toContain('/personal/housekeeping')
+  await expect(page.getByRole('heading', { name: 'Housekeeping' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Nueva tarea/ })).toBeVisible()
 })
 
 // ════════════════════════════════════════════════════
-// PE12 — Registrar pago modal se abre correctamente
+// PE12 — Abrir panel de reserva y formulario de pago
 // Vinculado a RF29, CP17
 // ════════════════════════════════════════════════════
-test('PE12 — Registrar pago: modal se abre correctamente', async ({ page }) => {
+test('PE12 — Abrir panel de reserva y formulario de pago', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/personal/pagos')
-  await page.waitForTimeout(2000)
-  const btnRegistrar = page.locator('button', { hasText: /registrar pago/i })
-  await expect(btnRegistrar).toBeVisible({ timeout: 8000 })
-  await btnRegistrar.click()
-  await expect(page.locator('.modal-overlay')).toBeVisible({ timeout: 5000 })
+  await page.getByRole('row', { name: /RES-2026-000001/ }).click()
+  const panel = page.locator('.pg-panel')
+  await expect(panel).toBeVisible()
+  await expect(panel.getByText('Registrar pago', { exact: true })).toBeVisible()
 })
 
 // PE13 — Ver incidencias registradas
@@ -178,9 +173,8 @@ test('PE12 — Registrar pago: modal se abre correctamente', async ({ page }) =>
 test('PE13 — Ver incidencias registradas', async ({ page }) => {
   await loginAdmin(page)
   await page.goto('/personal/incidencias')
-  await page.waitForTimeout(2000)
-  await expect(page.locator('.content').first()).toBeVisible({ timeout: 8000 })
-  expect(page.url()).toContain('/personal/incidencias')
+  await expect(page.getByRole('heading', { name: 'Incidencias' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '+ Nueva' })).toBeVisible()
 })
 
 // PE14 — Login como cliente y ver sus reservas

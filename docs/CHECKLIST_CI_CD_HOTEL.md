@@ -24,8 +24,7 @@ Estado al 2 de diciembre de 2026. Los workflows de `dev` y `main` tienen ejecuci
 - [x] Resolver el conflicto con los puertos del otro stack asignando `55421–55424` y `55427` al hotel; los listeners se verificaron en `127.0.0.1` tras activar «Localhost by default» en Docker Desktop.
 - [x] Ejecutar localmente 17 pruebas E2E de flujos públicos en Chromium: portada, búsqueda, catálogo, registro y rutas protegidas; 17 aprobadas. No cubren operaciones con base de datos.
 - [x] Verificar las 17 pruebas E2E públicas en [GitHub Actions dev #7](https://github.com/19Suga/hotel-isa/actions/runs/46902205873): ambos jobs aprobados, incluido Chromium y Playwright.
-- [ ] Ejecutar las 15 pruebas E2E operativas PE01-PE15 con Supabase local, esquema y cuentas ficticias.
-- [ ] Ejecutar PE01–PE15 desde VS Code: la terminal aislada devuelve `spawn EPERM` antes de abrir Chromium. Registrar resultados reales y corregir posibles fallas.
+- [x] Aprobar las 15 pruebas E2E operativas PE01–PE15 con Supabase local: segunda ejecución en VS Code con **15 aprobadas, 2 opcionales de Supervisor omitidas y 0 fallidas** (47,4 s); `test-results/.last-run.json` confirma `passed`. La primera ejecución reveló ocho selectores desactualizados, ya corregidos. La terminal aislada sigue bloqueando procesos hijos (`spawn EPERM`).
 - [ ] Revisar la auditoría de dependencias: `npm ci` reportó 26 avisos y `npm audit --omit=dev` encontró 1 aviso alto y 1 bajo relacionados con React Router. No aplicar actualizaciones automáticas sin repetir pruebas.
 
 ## Rama main y despliegue

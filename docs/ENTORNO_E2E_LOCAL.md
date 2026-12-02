@@ -1,6 +1,6 @@
 # Supabase local para las E2E operativas
 
-Estado al 2 de diciembre de 2026: **esquema importado y datos ficticios verificados**. Las 15 pruebas de navegador PE01–PE15 aún no tienen ejecución aprobada: Playwright devuelve `spawn EPERM` en la terminal aislada antes de iniciar el navegador.
+Estado al 2 de diciembre de 2026: **esquema importado y 15 E2E operativas aprobadas** desde la terminal normal de VS Code. La terminal aislada devuelve `spawn EPERM` antes de iniciar Chromium.
 
 ## Entorno y aislamiento
 
@@ -14,7 +14,8 @@ Estado al 2 de diciembre de 2026: **esquema importado y datos ficticios verifica
 - Se importaron **44 tablas, 178 rutinas y 109 políticas** de `public`; seis roles ficticios. La estructura también contiene 489 columnas, restricciones, índices, vistas y triggers funcionales.
 - `scripts/seed-local-e2e.mjs` creó cuentas sintéticas de Administrador y Cliente, sus perfiles vinculados al UUID de Auth, una habitación `E2E101` y la reserva `RES-2026-000001`.
 - `node scripts/verify-local-e2e.mjs` aprobó inicio de sesión de ambos roles, consulta de sus perfiles bajo RLS y lectura de la habitación y reserva de pruebas desde la API local.
-- `npm run test:e2e -- --workers=1 --reporter=line` falló con `Error: spawn EPERM` antes de ejecutar cualquier caso; **0 de 15 PE01–PE15 ejecutadas** desde esta terminal. La suite pública de 17 E2E sí había pasado en Chromium y GitHub Actions anteriormente; es distinta de estos 15 flujos con base de datos.
+- La primera ejecución en VS Code mostró 7 casos aprobados, 8 fallidos por selectores desactualizados y 2 omitidos (Supervisor no tiene cuenta local). Los snapshots demostraron que las ocho pantallas sí cargaron. Tras corregir las pruebas, la segunda ejecución de `npm run test:e2e -- --workers=1 --reporter=line` terminó con **15 aprobados y 2 omitidos en 47,4 s**. El archivo `test-results/.last-run.json` confirma `passed` y cero pruebas fallidas.
+- En la terminal aislada `npm run test:e2e -- --workers=1 --reporter=line` sigue devolviendo `Error: spawn EPERM` antes de abrir Chromium. La suite pública de 17 E2E sí había pasado en Chromium y GitHub Actions anteriormente; es distinta de estos 15 flujos con base de datos.
 
 ## Repetir y completar las pruebas operativas
 
@@ -29,6 +30,6 @@ node .\scripts\verify-local-e2e.mjs
 npm run test:e2e -- --workers=1 --reporter=line
 ```
 
-**Si el stack ya tiene el esquema, no repitas la importación; si `.env.e2e` ya existe, no repitas la preparación de claves.** En esta máquina ambas tareas están terminadas; el único comando pendiente es `npm run test:e2e -- --workers=1 --reporter=line`. Ningún comando requiere claves pegadas en un chat.
+**Si el stack ya tiene el esquema, no repitas la importación; si `.env.e2e` ya existe, no repitas la preparación de claves.** En esta máquina la importación, preparación y ejecución de las 15 E2E operativas están terminadas. Ningún comando requiere claves pegadas en un chat.
 
-Si la suite reporta fallas funcionales, registrar los casos fallidos y corregirlos antes de marcarlos como aprobados. No aplicar este esquema a producción.
+Si una ejecución futura reporta fallas funcionales, registrar los casos fallidos y corregirlos antes de marcarlos como aprobados. No aplicar este esquema a producción.
