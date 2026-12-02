@@ -32,8 +32,11 @@ Estado al 2 de diciembre de 2026. Los workflows de `dev` y `main` tienen ejecuci
 - [x] Verificar el primer push a `main`: Action aprobado y etiquetas `rln24/hotel-isa:latest` y `rln24/hotel-isa:120450be3922e02153c750fdb6632e30e1ee0186` visibles en Docker Hub.
 - [x] Preparar código Terraform en `infrastructure/oci/` para una VM Ubuntu 24.04 ARM64, VCN, subred pública y privada, gateway, IP pública y reglas 22/80/443. `terraform fmt -check` pasó. La descarga del proveedor en Windows llenó el disco; se eliminó únicamente la carpeta temporal `.terraform` de este repositorio. El job de `dev` validará el proveedor en Linux sin crear recursos.
 - [x] Preparar playbook Ansible en `infrastructure/ansible/` para Docker, Compose, Git, UFW e iptables con puertos 80/443. El job de `dev` revisará su sintaxis; aún no se ha ejecutado en una VM ni desplegado la imagen allí.
+- [x] Validar en [GitHub Actions dev #4](https://github.com/19Suga/hotel-isa/actions/runs/46897480640) Terraform, Ansible y Compose junto con TypeScript, ESLint y Vitest: ambos jobs aprobados, sin crear recursos OCI.
+- [x] Preparar publicación de imagen Docker para AMD64 y ARM64; requiere verificar un nuevo run de `main` antes de darla por publicada.
+- [x] Añadir `destroy-oci.yml` con ejecución manual exclusiva desde `main`, confirmación literal y verificación de estado `hotel-isa/terraform.tfstate`; pendiente configuración de OCI y prueba real.
 - [ ] Configurar HTTPS y la conexión DNS mediante Cloudflare.
-- [ ] Añadir ejecución manual de destrucción de la infraestructura Terraform.
+- [ ] Integrar `apply` en `main` y ejecutar Ansible sobre una VM del hotel con acceso SSH autorizado.
 - [ ] Verificar extremo a extremo el despliegue y la destrucción sin afectar otras VM.
 
 ## Límites operativos

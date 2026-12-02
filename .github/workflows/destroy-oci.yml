@@ -1,0 +1,77 @@
+name: Destruir infraestructura OCI del hotel
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Escribe DESTROY-HOTEL-ISA para destruir solo los recursos del estado hotel-isa'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hotel-isa-terraform-oci
+  cancel-in-progress: false
+
+jobs:
+  destruir:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: infrastructure/oci
+    env:
+      OCI_REGION: ${{ vars.HOTEL_OCI_REGION }}
+      OCI_TENANCY_OCID: ${{ secrets.HOTEL_OCI_TENANCY_OCID }}
+      OCI_USER_OCID: ${{ secrets.HOTEL_OCI_USER_OCID }}
+      OCI_FINGERPRINT: ${{ secrets.HOTEL_OCI_FINGERPRINT }}
+      HOTEL_OCI_STATE_BUCKET: ${{ vars.HOTEL_OCI_STATE_BUCKET }}
+      HOTEL_OCI_NAMESPACE: ${{ vars.HOTEL_OCI_NAMESPACE }}
+      TF_VAR_region: ${{ vars.HOTEL_OCI_REGION }}
+      TF_VAR_compartment_ocid: ${{ vars.HOTEL_OCI_COMPARTMENT_OCID }}
+      TF_VAR_availability_domain: ${{ vars.HOTEL_OCI_AVAILABILITY_DOMAIN }}
+      TF_VAR_ubuntu_2404_image_ocid: ${{ vars.HOTEL_OCI_UBUNTU_IMAGE_OCID }}
+      TF_VAR_ssh_public_key: ${{ secrets.HOTEL_OCI_SSH_PUBLIC_KEY }}
+      TF_VAR_ssh_cidr: ${{ vars.HOTEL_OCI_SSH_CIDR }}
+    steps:
+      - name: Descargar código de main
+        uses: actions/checkout@v4
+
+      - name: Verificar confirmación, estado exclusivo y entradas
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          HOTEL_OCI_API_PRIVATE_KEY: ${{ secrets.HOTEL_OCI_API_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = 'DESTROY-HOTEL-ISA' || { echo 'Confirmación incorrecta'; exit 1; }
+          for name in OCI_REGION OCI_TENANCY_OCID OCI_USER_OCID OCI_FINGERPRINT HOTEL_OCI_API_PRIVATE_KEY HOTEL_OCI_STATE_BUCKET HOTEL_OCI_NAMESPACE TF_VAR_compartment_ocid TF_VAR_availability_domain TF_VAR_ubuntu_2404_image_ocid TF_VAR_ssh_public_key TF_VAR_ssh_cidr; do
+            test -n "${!name}" || { echo "Falta configuración: $name"; exit 1; }
+          done
+          OCI_PRIVATE_KEY_PATH="$RUNNER_TEMP/hotel-isa/oci_api_key.pem"
+          install -d -m 700 "$(dirname "$OCI_PRIVATE_KEY_PATH")"
+          (umask 077; printf '%s\n' "$HOTEL_OCI_API_PRIVATE_KEY" > "$OCI_PRIVATE_KEY_PATH")
+          echo "OCI_PRIVATE_KEY_PATH=$OCI_PRIVATE_KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Preparar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.1
+
+      - name: Abrir solamente el estado hotel-isa/terraform.tfstate
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=$HOTEL_OCI_STATE_BUCKET" \
+            -backend-config="namespace=$HOTEL_OCI_NAMESPACE" \
+            -backend-config='key=hotel-isa/terraform.tfstate' \
+            -backend-config="region=$OCI_REGION"
+          terraform state list | grep -Fx 'oci_core_instance.hotel'
+          terraform state list | grep -Fx 'oci_core_vcn.hotel'
+
+      - name: Planificar destrucción del estado exclusivo
+        run: terraform plan -destroy -input=false -out=destroy.tfplan
+
+      - name: Destruir recursos del hotel
+        run: terraform apply -input=false -auto-approve destroy.tfplan
