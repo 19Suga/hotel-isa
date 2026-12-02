@@ -20,7 +20,9 @@ Estado al 2 de diciembre de 2026. Los workflows de `dev` y `main` tienen ejecuci
 - [x] Clasificar y demostrar 15 pruebas unitarias y 15 de integración de interfaz; ver `EVIDENCIA_PRUEBAS_CI.md`. La suite completa pasó: 183 pruebas.
 - [x] Instalar Supabase CLI 3.5.0 e inicializar configuración local aislada en `hotel-system/supabase/`. Arrancaron Auth, API y PostgreSQL; `GET /auth/v1/health` devolvió `200`. Se detuvo el stack conservando el volumen porque Docker publicó los puertos en `0.0.0.0` aun con una red configurada para `127.0.0.1`. La creación de `Hotel ISA E2E` en la nube fue rechazada por el límite gratuito; la base del hotel no se modificó.
 - [ ] Completar el esquema local y los datos/cuentas ficticias para E2E. Los contratos de auditoría no son un DDL ejecutable del hotel.
-- [ ] Ejecutar y demostrar al menos 15 pruebas E2E aprobadas en CI.
+- [x] Ejecutar localmente 17 pruebas E2E de flujos públicos en Chromium: portada, búsqueda, catálogo, registro y rutas protegidas; 17 aprobadas. No cubren operaciones con base de datos.
+- [ ] Verificar las 17 pruebas E2E públicas en un run aprobado de CI en `dev`.
+- [ ] Ejecutar las 15 pruebas E2E operativas PE01-PE15 con Supabase local, esquema y cuentas ficticias.
 - [ ] Revisar la auditoría de dependencias: `npm ci` reportó 26 avisos y `npm audit --omit=dev` encontró 1 aviso alto y 1 bajo relacionados con React Router. No aplicar actualizaciones automáticas sin repetir pruebas.
 
 ## Rama main y despliegue
@@ -33,7 +35,7 @@ Estado al 2 de diciembre de 2026. Los workflows de `dev` y `main` tienen ejecuci
 - [x] Preparar código Terraform en `infrastructure/oci/` para una VM Ubuntu 24.04 ARM64, VCN, subred pública y privada, gateway, IP pública y reglas 22/80/443. `terraform fmt -check` pasó. La descarga del proveedor en Windows llenó el disco; se eliminó únicamente la carpeta temporal `.terraform` de este repositorio. El job de `dev` validará el proveedor en Linux sin crear recursos.
 - [x] Preparar playbook Ansible en `infrastructure/ansible/` para Docker, Compose, Git, UFW e iptables con puertos 80/443. El job de `dev` revisará su sintaxis; aún no se ha ejecutado en una VM ni desplegado la imagen allí.
 - [x] Validar en [GitHub Actions dev #4](https://github.com/19Suga/hotel-isa/actions/runs/46897480640) Terraform, Ansible y Compose junto con TypeScript, ESLint y Vitest: ambos jobs aprobados, sin crear recursos OCI.
-- [x] Preparar publicación de imagen Docker para AMD64 y ARM64; requiere verificar un nuevo run de `main` antes de darla por publicada.
+- [x] Publicar la imagen Docker para AMD64 y ARM64. [GitHub Actions main #4](https://github.com/19Suga/hotel-isa/actions/runs/46900291543) terminó aprobado en el commit `527c0cf`; `docker buildx imagetools inspect rln24/hotel-isa:latest` confirmó `linux/amd64` y `linux/arm64`. El build usa `$BUILDPLATFORM` para compilar los archivos estáticos una sola vez.
 - [x] Añadir `destroy-oci.yml` con ejecución manual exclusiva desde `main`, confirmación literal y verificación de estado `hotel-isa/terraform.tfstate`; pendiente configuración de OCI y prueba real.
 - [ ] Configurar HTTPS y la conexión DNS mediante Cloudflare.
 - [ ] Integrar `apply` en `main` y ejecutar Ansible sobre una VM del hotel con acceso SSH autorizado.

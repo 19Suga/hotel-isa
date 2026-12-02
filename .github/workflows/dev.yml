@@ -40,6 +40,12 @@ jobs:
       - name: Verificar TypeScript y compilar web
         run: npm run build
 
+      - name: Instalar Chromium para las pruebas públicas de navegador
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar flujos públicos E2E aislados
+        run: npm run test:e2e:public
+
   validar-infraestructura:
     name: Terraform, Ansible y Compose
     runs-on: ubuntu-24.04
