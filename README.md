@@ -18,7 +18,7 @@ Configura las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en un arc
 
 Cada push a `dev` ejecuta instalación reproducible, ESLint, Vitest y compilación TypeScript/Vite mediante GitHub Actions. Las pruebas E2E requieren una instancia de Supabase dedicada a pruebas y usuarios ficticios; no deben ejecutarse contra la base de producción.
 
-Consulta [el checklist](docs/CHECKLIST_CI_CD_HOTEL.md) para el estado de Docker Hub, OCI, Ansible, Terraform y Cloudflare.
+Consulta [el checklist](docs/CHECKLIST_CI_CD_HOTEL.md) y [la infraestructura preparada](infrastructure/README.md) para el estado de Docker Hub, OCI, Ansible, Terraform y Cloudflare.
 
 ## Docker Compose
 

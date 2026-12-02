@@ -1,0 +1,104 @@
+---
+- name: Configurar VM Ubuntu para Hotel ISA
+  hosts: hotel
+  become: true
+  vars:
+    hotel_dir: /opt/hotel-isa
+
+  tasks:
+    - name: Comprobar entradas y sistema operativo
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == 'Ubuntu'
+          - ansible_distribution_version is version('24.04', '>=')
+          - hotel_image_tag is defined
+          - hotel_image_tag | length > 0
+          - hotel_ssh_cidr is defined
+          - hotel_ssh_cidr | length > 0
+
+    - name: Instalar Docker, Compose, Git, UFW e iptables
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - git
+          - ufw
+          - iptables
+        update_cache: true
+        cache_valid_time: 3600
+        state: present
+
+    - name: Activar Docker al iniciar la VM
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Permitir SSH solo desde el origen autorizado
+      community.general.ufw:
+        rule: allow
+        proto: tcp
+        port: '22'
+        src: "{{ hotel_ssh_cidr }}"
+
+    - name: Permitir HTTP y HTTPS
+      community.general.ufw:
+        rule: allow
+        proto: tcp
+        port: "{{ item }}"
+      loop:
+        - '80'
+        - '443'
+
+    - name: Negar el resto de conexiones entrantes
+      community.general.ufw:
+        direction: incoming
+        policy: deny
+
+    - name: Activar firewall persistente
+      community.general.ufw:
+        state: enabled
+
+    - name: Verificar reglas de iptables aplicadas por UFW
+      ansible.builtin.command: iptables -S ufw-user-input
+      register: reglas_iptables
+      changed_when: false
+
+    - name: Confirmar reglas HTTP y HTTPS en iptables
+      ansible.builtin.assert:
+        that:
+          - "'--dport 80' in reglas_iptables.stdout"
+          - "'--dport 443' in reglas_iptables.stdout"
+
+    - name: Preparar directorio de la aplicación
+      ansible.builtin.file:
+        path: "{{ hotel_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Copiar Compose del repositorio
+      ansible.builtin.copy:
+        src: ../../docker-compose.yml
+        dest: "{{ hotel_dir }}/docker-compose.yml"
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Configurar puerto HTTP e imagen exacta de este commit
+      ansible.builtin.copy:
+        dest: "{{ hotel_dir }}/.env"
+        content: |
+          HOTEL_BIND_IP=0.0.0.0
+          HOTEL_HTTP_PORT=80
+          HOTEL_IMAGE_TAG={{ hotel_image_tag }}
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Descargar e iniciar la imagen de Docker Hub
+      community.docker.docker_compose_v2:
+        project_src: "{{ hotel_dir }}"
+        pull: always
+        state: present

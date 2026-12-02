@@ -30,8 +30,8 @@ Estado al 2 de diciembre de 2026. Los workflows de `dev` y `main` tienen ejecuci
 - [x] Validar el `Dockerfile` con dos builds aprobados en GitHub Actions y crear `docker-compose.yml` con `docker compose config -q` aprobado.
 - [x] Arrancar y comprobar Docker Compose desde VS Code: `hotel-isa-web-1` saludable y `curl -I http://127.0.0.1:8080/` devuelve `200 OK`. Se recreó con enlace `127.0.0.1:8080:80` verificado con `docker compose ps`. La terminal aislada del agente no accede al socket Docker, pero la terminal de VS Code sí.
 - [x] Verificar el primer push a `main`: Action aprobado y etiquetas `rln24/hotel-isa:latest` y `rln24/hotel-isa:120450be3922e02153c750fdb6632e30e1ee0186` visibles en Docker Hub.
-- [ ] Preparar Terraform para VM Ubuntu 24.04, VCN/subred e IP pública en OCI.
-- [ ] Configurar Docker, Git, firewall y reglas de puertos 80/443 mediante Ansible.
+- [x] Preparar código Terraform en `infrastructure/oci/` para una VM Ubuntu 24.04 ARM64, VCN, subred pública y privada, gateway, IP pública y reglas 22/80/443. `terraform fmt -check` pasó. La descarga del proveedor en Windows llenó el disco; se eliminó únicamente la carpeta temporal `.terraform` de este repositorio. El job de `dev` validará el proveedor en Linux sin crear recursos.
+- [x] Preparar playbook Ansible en `infrastructure/ansible/` para Docker, Compose, Git, UFW e iptables con puertos 80/443. El job de `dev` revisará su sintaxis; aún no se ha ejecutado en una VM ni desplegado la imagen allí.
 - [ ] Configurar HTTPS y la conexión DNS mediante Cloudflare.
 - [ ] Añadir ejecución manual de destrucción de la infraestructura Terraform.
 - [ ] Verificar extremo a extremo el despliegue y la destrucción sin afectar otras VM.
