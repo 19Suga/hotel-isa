@@ -1,4 +1,5 @@
-FROM node:22-alpine AS build
+# Vite genera archivos estaticos; compilar una sola vez en la arquitectura del runner.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 
 WORKDIR /app
 

@@ -29,9 +29,6 @@ jobs:
           test -n "$VITE_SUPABASE_URL" || { echo "Falta VITE_SUPABASE_URL"; exit 1; }
           test -n "$VITE_SUPABASE_ANON_KEY" || { echo "Falta VITE_SUPABASE_ANON_KEY"; exit 1; }
 
-      - name: Preparar emulación ARM64
-        uses: docker/setup-qemu-action@v3
-
       - name: Preparar Docker Buildx
         uses: docker/setup-buildx-action@v3
 
