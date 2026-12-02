@@ -1,0 +1,8 @@
+name: hotel-isa
+
+services:
+  web:
+    image: rln24/hotel-isa:${HOTEL_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${HOTEL_HTTP_PORT:-8080}:80"
