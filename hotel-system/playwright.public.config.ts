@@ -18,7 +18,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 30_000,
     env: {
-      VITE_SUPABASE_URL: 'http://127.0.0.1:54321',
+      VITE_SUPABASE_URL: 'http://127.0.0.1:55999',
       VITE_SUPABASE_ANON_KEY: 'clave-ficticia-solo-para-flujos-publicos',
     },
   },

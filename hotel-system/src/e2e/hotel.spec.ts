@@ -82,6 +82,7 @@ test('PE05 — Ver lista de reservas como administrador', async ({ page }) => {
   await page.goto('/personal/reservas')
   await page.waitForTimeout(2000)
   await expect(page.locator('.tabla-wrapper').first()).toBeVisible({ timeout: 8000 })
+  await expect(page.locator('.tabla-wrapper').getByText('RES-2026-000001', { exact: true })).toBeVisible()
 })
 
 // ════════════════════════════════════════════════════
@@ -105,6 +106,7 @@ test('PE07 — Ver lista de habitaciones con estados', async ({ page }) => {
   await page.goto('/personal/habitaciones')
   await page.waitForTimeout(2000)
   await expect(page.locator('.hab-grid').first()).toBeVisible({ timeout: 8000 })
+  await expect(page.locator('.hab-grid .hb-card-num', { hasText: 'E2E101' })).toBeVisible()
 })
 
 // ════════════════════════════════════════════════════

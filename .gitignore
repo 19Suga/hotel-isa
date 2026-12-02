@@ -15,6 +15,9 @@
 !**/.env.example
 !**/.env.*.example
 **/*.local
+hotel-system/supabase/local-only/
+/supabase/
+/.supabase-home/
 
 # Historial Git anterior de la aplicacion movil (respaldo local)
 HotelApp/.git.mobile-history-backup/

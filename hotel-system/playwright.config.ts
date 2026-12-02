@@ -32,6 +32,9 @@ for (const nombre of ['E2E_SUPERVISOR_EMAIL', 'E2E_SUPERVISOR_PASSWORD'] as cons
 }
 
 const supabasePruebas = new URL(env.E2E_SUPABASE_URL!)
+if (supabasePruebas.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(supabasePruebas.hostname) || supabasePruebas.port !== '55421') {
+  throw new Error('Las pruebas operativas solo admiten Supabase local en 127.0.0.1:55421.')
+}
 const urlsOtrosEntornos = [
   env.VITE_SUPABASE_URL,
   ...['.env', '.env.local', '.env.development', '.env.development.local', '.env.production', '.env.production.local']
@@ -46,6 +49,7 @@ const urlWebPruebas = 'http://127.0.0.1:5174'
 
 export default defineConfig({
   testDir: './src/e2e',
+  testMatch: 'hotel.spec.ts',
   timeout: 30000,
   retries: 0,
   use: {
