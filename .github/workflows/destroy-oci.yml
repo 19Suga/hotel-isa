@@ -55,6 +55,8 @@ jobs:
           OCI_PRIVATE_KEY_PATH="$RUNNER_TEMP/hotel-isa/oci_api_key.pem"
           install -d -m 700 "$(dirname "$OCI_PRIVATE_KEY_PATH")"
           (umask 077; printf '%s\n' "$HOTEL_OCI_API_PRIVATE_KEY" > "$OCI_PRIVATE_KEY_PATH")
+          install -d -m 700 "$HOME/.oci"
+          (umask 077; printf '[DEFAULT]\ntenancy=%s\nuser=%s\nfingerprint=%s\nkey_file=%s\nregion=%s\n' "$OCI_TENANCY_OCID" "$OCI_USER_OCID" "$OCI_FINGERPRINT" "$OCI_PRIVATE_KEY_PATH" "$OCI_REGION" > "$HOME/.oci/config")
           echo "OCI_PRIVATE_KEY_PATH=$OCI_PRIVATE_KEY_PATH" >> "$GITHUB_ENV"
 
       - name: Preparar Terraform
