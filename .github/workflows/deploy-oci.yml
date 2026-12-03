@@ -127,7 +127,7 @@ jobs:
       - name: Obtener IP de la VM recién gestionada
         working-directory: infrastructure/oci
         run: |
-          set -euo pipefail
+                      terraform show -json close-runner.tfplan | jq -e '[.resource_changes[] | select(.change.actions != ["no-op"]) | select(.address != "oci_core_security_list.public" or (.change.actions | index("delete")) or (.change.actions | index("create")))] | length == 0' >/dev/null
           HOTEL_PUBLIC_IP="$(terraform output -raw public_ip)"
           python - "$HOTEL_PUBLIC_IP" <<'PY'
           import ipaddress, sys
