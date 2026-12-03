@@ -127,7 +127,7 @@ jobs:
       - name: Obtener IP de la VM recién gestionada
         working-directory: infrastructure/oci
         run: |
-                      terraform show -json close-runner.tfplan | jq -e '[.resource_changes[] | select(.change.actions != ["no-op"]) | select(.address != "oci_core_security_list.public" or (.change.actions | index("delete")) or (.change.actions | index("create")))] | length == 0' >/dev/null
+          set -euo pipefail
           HOTEL_PUBLIC_IP="$(terraform output -raw public_ip)"
           python - "$HOTEL_PUBLIC_IP" <<'PY'
           import ipaddress, sys
@@ -184,7 +184,7 @@ jobs:
           resources="$(terraform state list)"
           if grep -Fxq 'oci_core_security_list.public' <<< "$resources"; then
             terraform plan -input=false -target=oci_core_security_list.public -out=close-runner.tfplan
-            terraform show -json close-runner.tfplan | jq -e '[.resource_changes[] | select(.address != "oci_core_security_list.public" or (.change.actions | index("delete")) or (.change.actions | index("create")))] | length == 0' >/dev/null
+            terraform show -json close-runner.tfplan | jq -e '[.resource_changes[] | select(.change.actions != ["no-op"]) | select(.address != "oci_core_security_list.public" or (.change.actions | index("delete")) or (.change.actions | index("create")))] | length == 0' >/dev/null
             terraform apply -input=false -auto-approve close-runner.tfplan
           else
             echo 'No hay lista de seguridad del hotel en el estado; revisar cualquier apply parcial.'
