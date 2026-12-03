@@ -1,6 +1,22 @@
 # Checklist CI/CD — Hotel ISA
 
-Estado al 2 de diciembre de 2026. Los workflows de `dev` y `main` tienen ejecuciones aprobadas en GitHub Actions.
+Estado verificado al 3 de diciembre de 2026. Los workflows de `dev` y `main` tienen ejecuciones aprobadas en GitHub Actions; la infraestructura OCI del hotel sigue sin desplegar.
+
+## Revisión antes de llevar cambios a main
+
+- [x] Comprobar las dos carpetas Git. Esta copia está en `dev` y quedó sincronizada con `origin/dev` en `96d0a1f`; `main` y `origin/main` siguen en `585fcac`. El original permanece en `docs/HOTEL-12-entrega-ingeniero`, cinco commits por delante de su rama remota y con cambios de trabajo sin publicar. No se modificó el original.
+- [x] Comparar archivos del código fuente y manifiestos presentes en el original con esta copia: 117 coinciden byte a byte (incluidos siete helpers móviles compartidos); cinco difieren en `package.json`, `package-lock.json`, `src/e2e/hotel.spec.ts`, `src/test/integration.test.tsx` y `src/test/setup.ts` de la web. Las diferencias corresponden a dependencias/configuración y pruebas de esta entrega. Otros 99 archivos del original, todos de `HotelApp`, no están en esta copia; la app móvil completa no forma parte de la entrega versionada aquí. Esta comparación no valida las operaciones pendientes de Supabase ni sustituye una revisión funcional de móvil.
+- [x] Publicar en `dev` los commits `6bd727a` y `96d0a1f` y confirmar el SHA remoto `96d0a1f8acfe7ac63536fa4edddd1a63ca992d19`.
+- [x] Verificar [GitHub Actions dev #9](https://github.com/19Suga/hotel-isa/actions/runs/47087679845): estado **Success** para `96d0a1f`, con los jobs `TypeScript, ESLint y Vitest` y `Terraform, Ansible y Compose` aprobados. La suite E2E pública forma parte del job web; las 15 E2E operativas solo se ejecutaron localmente. GitHub mostró tres avisos de dependencias de hooks de React y dos avisos sobre acciones que usan Node.js 20.
+- [ ] Revisar e integrar explícitamente el móvil y los contratos/operaciones pendientes del original antes de considerar esta copia una entrega funcional web+móvil o de fusionar cambios funcionales en `main`.
+
+## Reconocimiento de OCI y dominio (3 de diciembre de 2026)
+
+- [x] Comprobar en la consola OCI del arrendamiento `russelluna4321` que la única región suscrita es **UK South (London)** (`uk-london-1`). La lista de compartimentos activos muestra solo la raíz, con cero subcompartimentos; la lista de instancias de la raíz en esa región no muestra elementos. Esta observación no certifica otras regiones ni otros arrendamientos.
+- [x] Comprobar localmente que no hay configuración `~/.oci/config` ni estado Terraform del hotel en esta copia; Terraform está disponible, Ansible no está instalado en la terminal aislada. No se ejecutaron `init`, `plan`, `apply` ni `destroy` contra OCI.
+- [x] Comprobar que `dash.cloudflare.com` solicita iniciar sesión en este Chrome; no se identificó una zona o dominio del hotel. No se modificó DNS ni TLS.
+- [ ] Preparar compartimento, bucket de estado exclusivo, credenciales OCI con alcance revisado, clave SSH dedicada y plan de Terraform; comprobar región, imagen ARM64, capacidad y recursos concretos antes del primer `apply`.
+- [ ] Elegir o registrar un dominio bajo control de la cuenta, conectarlo a Cloudflare y configurar un certificado en el origen para HTTPS. Hasta entonces verificar solo la IP/HTTP cuando exista la VM, sin marcar Cloudflare/HTTPS como aprobado.
 
 ## Repositorio y seguridad
 
