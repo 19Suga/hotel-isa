@@ -1,0 +1,181 @@
+name: Desplegar Hotel ISA en OCI
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Escribe DEPLOY-HOTEL-ISA para desplegar desde main'
+        required: true
+        type: string
+  workflow_run:
+    workflows:
+      - Publicar web en Docker Hub
+    branches:
+      - main
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hotel-isa-terraform-oci
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirmation == 'DEPLOY-HOTEL-ISA') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && vars.HOTEL_DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OCI_REGION: ${{ vars.HOTEL_OCI_REGION }}
+      OCI_TENANCY_OCID: ${{ secrets.HOTEL_OCI_TENANCY_OCID }}
+      OCI_USER_OCID: ${{ secrets.HOTEL_OCI_USER_OCID }}
+      OCI_FINGERPRINT: ${{ secrets.HOTEL_OCI_FINGERPRINT }}
+      HOTEL_OCI_STATE_BUCKET: ${{ vars.HOTEL_OCI_STATE_BUCKET }}
+      HOTEL_OCI_NAMESPACE: ${{ vars.HOTEL_OCI_NAMESPACE }}
+      TF_VAR_region: ${{ vars.HOTEL_OCI_REGION }}
+      TF_VAR_compartment_ocid: ${{ vars.HOTEL_OCI_COMPARTMENT_OCID }}
+      TF_VAR_availability_domain: ${{ vars.HOTEL_OCI_AVAILABILITY_DOMAIN }}
+      TF_VAR_ubuntu_2404_image_ocid: ${{ vars.HOTEL_OCI_UBUNTU_IMAGE_OCID }}
+      TF_VAR_ssh_public_key: ${{ secrets.HOTEL_OCI_SSH_PUBLIC_KEY }}
+      TF_VAR_ssh_cidr: ${{ vars.HOTEL_OCI_SSH_CIDR }}
+      HOTEL_IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Descargar el commit publicado en Docker Hub
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Validar entradas y preparar llaves temporales
+        env:
+          HOTEL_OCI_API_PRIVATE_KEY: ${{ secrets.HOTEL_OCI_API_PRIVATE_KEY }}
+          HOTEL_OCI_SSH_PRIVATE_KEY: ${{ secrets.HOTEL_OCI_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          for name in OCI_REGION OCI_TENANCY_OCID OCI_USER_OCID OCI_FINGERPRINT HOTEL_OCI_API_PRIVATE_KEY HOTEL_OCI_SSH_PRIVATE_KEY HOTEL_OCI_STATE_BUCKET HOTEL_OCI_NAMESPACE TF_VAR_compartment_ocid TF_VAR_availability_domain TF_VAR_ubuntu_2404_image_ocid TF_VAR_ssh_public_key TF_VAR_ssh_cidr; do
+            test -n "${!name}" || { echo "Falta configuración: $name"; exit 1; }
+          done
+          test "$OCI_REGION" = 'uk-london-1' || { echo 'Revisar la región OCI antes de desplegar'; exit 1; }
+          test "$HOTEL_OCI_STATE_BUCKET" = 'hotel-isa-terraform-state' || { echo 'El bucket debe ser exclusivo del hotel'; exit 1; }
+          [[ "$TF_VAR_ssh_cidr" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}/32$ ]] || { echo 'SSH requiere IPv4 /32'; exit 1; }
+          install -d -m 700 "$RUNNER_TEMP/hotel-isa"
+          (umask 077; printf '%s\n' "$HOTEL_OCI_API_PRIVATE_KEY" > "$RUNNER_TEMP/hotel-isa/oci_api_key.pem")
+          (umask 077; printf '%s\n' "$HOTEL_OCI_SSH_PRIVATE_KEY" > "$RUNNER_TEMP/hotel-isa/ssh_key")
+          echo "OCI_PRIVATE_KEY_PATH=$RUNNER_TEMP/hotel-isa/oci_api_key.pem" >> "$GITHUB_ENV"
+          echo "HOTEL_SSH_KEY_PATH=$RUNNER_TEMP/hotel-isa/ssh_key" >> "$GITHUB_ENV"
+
+      - name: Confirmar imagen del mismo commit y origen SSH del runner
+        run: |
+          set -euo pipefail
+          docker buildx imagetools inspect "rln24/hotel-isa:$HOTEL_IMAGE_TAG" >/dev/null
+          RUNNER_IP="$(curl --fail --silent --show-error --max-time 10 https://api.ipify.org)"
+          python - "$RUNNER_IP" <<'PY'
+          import ipaddress, sys
+          address = ipaddress.ip_address(sys.argv[1])
+          if address.version != 4 or not address.is_global:
+              raise SystemExit('El runner no tiene una IPv4 pública válida')
+          PY
+          echo "RUNNER_SSH_CIDR=$RUNNER_IP/32" >> "$GITHUB_ENV"
+
+      - name: Preparar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+
+      - name: Abrir el estado exclusivo y validar el plan
+        working-directory: infrastructure/oci
+        run: |
+          set -euo pipefail
+          terraform init -input=false \
+            -backend-config="bucket=$HOTEL_OCI_STATE_BUCKET" \
+            -backend-config="namespace=$HOTEL_OCI_NAMESPACE" \
+            -backend-config='key=hotel-isa/terraform.tfstate' \
+            -backend-config="region=$OCI_REGION"
+          terraform fmt -check
+          terraform validate
+          resources="$(terraform state list)"
+          if [ -n "$resources" ]; then
+            while IFS= read -r resource; do
+              case "$resource" in
+                oci_core_vcn.hotel|oci_core_internet_gateway.hotel|oci_core_route_table.public|oci_core_security_list.public|oci_core_subnet.public|oci_core_subnet.private|oci_core_instance.hotel) ;;
+                *) echo "Recurso ajeno en estado del hotel: $resource"; exit 1 ;;
+              esac
+            done <<< "$resources"
+          fi
+          export TF_VAR_deploy_runner_ssh_cidr="$RUNNER_SSH_CIDR"
+          terraform plan -input=false -out=hotel.tfplan
+          terraform show -json hotel.tfplan | jq -e '[.resource_changes[] | select(.change.actions | index("delete"))] | length == 0' >/dev/null
+
+      - name: Crear o actualizar solo recursos del hotel
+        id: tf_apply
+        working-directory: infrastructure/oci
+        run: terraform apply -input=false -auto-approve hotel.tfplan
+
+      - name: Obtener IP de la VM recién gestionada
+        working-directory: infrastructure/oci
+        run: |
+          set -euo pipefail
+          HOTEL_PUBLIC_IP="$(terraform output -raw public_ip)"
+          python - "$HOTEL_PUBLIC_IP" <<'PY'
+          import ipaddress, sys
+          if ipaddress.ip_address(sys.argv[1]).version != 4:
+              raise SystemExit('La VM no tiene IPv4 pública')
+          PY
+          echo "HOTEL_PUBLIC_IP=$HOTEL_PUBLIC_IP" >> "$GITHUB_ENV"
+
+      - name: Preparar Ansible
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar Ansible y las colecciones declaradas
+        run: |
+          python -m pip install 'ansible-core>=2.17,<2.19'
+          ansible-galaxy collection install -r infrastructure/ansible/requirements.yml
+
+      - name: Configurar VM y comprobar HTTP
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 36); do
+            if ssh -o BatchMode=yes -o ConnectTimeout=4 -o StrictHostKeyChecking=accept-new \
+              -o UserKnownHostsFile="$RUNNER_TEMP/hotel-isa/known_hosts" \
+              -i "$HOTEL_SSH_KEY_PATH" "ubuntu@$HOTEL_PUBLIC_IP" true; then
+              break
+            fi
+            if [ "$attempt" -eq 36 ]; then echo 'SSH de la VM no respondió'; exit 1; fi
+            sleep 5
+          done
+          python - <<'PY'
+          import json, os
+          values = {
+              'hotel_image_tag': os.environ['HOTEL_IMAGE_TAG'],
+              'hotel_ssh_cidr': os.environ['TF_VAR_ssh_cidr'],
+              'hotel_runner_cidr': os.environ['RUNNER_SSH_CIDR'],
+          }
+          with open(os.environ['RUNNER_TEMP'] + '/hotel-isa/ansible-vars.json', 'w') as f:
+              json.dump(values, f)
+          PY
+          export ANSIBLE_SSH_ARGS="-C -o ControlMaster=auto -o ControlPersist=60s -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/hotel-isa/known_hosts"
+          ansible-playbook -i "$HOTEL_PUBLIC_IP," -u ubuntu --private-key "$HOTEL_SSH_KEY_PATH" \
+            -e "@$RUNNER_TEMP/hotel-isa/ansible-vars.json" infrastructure/ansible/site.yml
+          test "$(curl --fail --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' "http://$HOTEL_PUBLIC_IP/")" = '200'
+
+      - name: Cerrar acceso SSH temporal del runner en OCI tras intentar apply
+        if: always() && steps.tf_apply.outcome != 'skipped'
+        working-directory: infrastructure/oci
+        env:
+          TF_VAR_deploy_runner_ssh_cidr: ''
+        run: |
+          set -euo pipefail
+          resources="$(terraform state list)"
+          if grep -Fxq 'oci_core_security_list.public' <<< "$resources"; then
+            terraform plan -input=false -target=oci_core_security_list.public -out=close-runner.tfplan
+            terraform show -json close-runner.tfplan | jq -e '[.resource_changes[] | select(.address != "oci_core_security_list.public" or (.change.actions | index("delete")) or (.change.actions | index("create")))] | length == 0' >/dev/null
+            terraform apply -input=false -auto-approve close-runner.tfplan
+          else
+            echo 'No hay lista de seguridad del hotel en el estado; revisar cualquier apply parcial.'
+          fi

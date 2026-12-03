@@ -19,6 +19,12 @@ provider "oci" {
 locals {
   name = "hotel-isa"
   tags = { project = local.name }
+  ingress = {
+    for rule in concat(
+      [for cidr in distinct(compact([var.ssh_cidr, var.deploy_runner_ssh_cidr])) : { port = 22, cidr = cidr }],
+      [{ port = 80, cidr = "0.0.0.0/0" }, { port = 443, cidr = "0.0.0.0/0" }]
+    ) : "${rule.port}-${rule.cidr}" => rule
+  }
 }
 
 resource "oci_core_vcn" "hotel" {
@@ -55,13 +61,13 @@ resource "oci_core_security_list" "public" {
   freeform_tags  = local.tags
 
   dynamic "ingress_security_rules" {
-    for_each = { "22" = var.ssh_cidr, "80" = "0.0.0.0/0", "443" = "0.0.0.0/0" }
+    for_each = local.ingress
     content {
       protocol = "6"
-      source   = ingress_security_rules.value
+      source   = ingress_security_rules.value.cidr
       tcp_options {
-        min = tonumber(ingress_security_rules.key)
-        max = tonumber(ingress_security_rules.key)
+        min = ingress_security_rules.value.port
+        max = ingress_security_rules.value.port
       }
     }
   }

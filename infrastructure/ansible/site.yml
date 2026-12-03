@@ -41,6 +41,14 @@
         port: '22'
         src: "{{ hotel_ssh_cidr }}"
 
+    - name: Permitir SSH temporalmente desde el runner de despliegue
+      community.general.ufw:
+        rule: allow
+        proto: tcp
+        port: '22'
+        src: "{{ hotel_runner_cidr }}"
+      when: hotel_runner_cidr is defined and hotel_runner_cidr != hotel_ssh_cidr
+
     - name: Permitir HTTP y HTTPS
       community.general.ufw:
         rule: allow
@@ -102,3 +110,21 @@
         project_src: "{{ hotel_dir }}"
         pull: always
         state: present
+
+    - name: Comprobar que la web responde dentro de la VM
+      ansible.builtin.uri:
+        url: http://127.0.0.1/
+        status_code: 200
+      register: hotel_http
+      retries: 12
+      delay: 5
+      until: hotel_http.status == 200
+
+    - name: Retirar acceso SSH temporal del runner
+      community.general.ufw:
+        rule: allow
+        delete: true
+        proto: tcp
+        port: '22'
+        src: "{{ hotel_runner_cidr }}"
+      when: hotel_runner_cidr is defined and hotel_runner_cidr != hotel_ssh_cidr

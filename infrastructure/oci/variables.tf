@@ -32,3 +32,14 @@ variable "ssh_cidr" {
     error_message = "Indica una dirección IPv4 con prefijo /32 para SSH."
   }
 }
+
+variable "deploy_runner_ssh_cidr" {
+  type        = string
+  default     = ""
+  description = "IPv4 temporal /32 del runner de despliegue; vacía fuera del apply."
+
+  validation {
+    condition     = var.deploy_runner_ssh_cidr == "" || (can(cidrnetmask(var.deploy_runner_ssh_cidr)) && endswith(var.deploy_runner_ssh_cidr, "/32"))
+    error_message = "Indica una IPv4 temporal /32 o deja el valor vacío."
+  }
+}
