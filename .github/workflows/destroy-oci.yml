@@ -50,6 +50,8 @@ jobs:
           for name in OCI_REGION OCI_TENANCY_OCID OCI_USER_OCID OCI_FINGERPRINT HOTEL_OCI_API_PRIVATE_KEY HOTEL_OCI_STATE_BUCKET HOTEL_OCI_NAMESPACE TF_VAR_compartment_ocid TF_VAR_availability_domain TF_VAR_ubuntu_2404_image_ocid TF_VAR_ssh_public_key TF_VAR_ssh_cidr; do
             test -n "${!name}" || { echo "Falta configuración: $name"; exit 1; }
           done
+          test "$OCI_REGION" = 'uk-london-1' || { echo 'Región OCI inesperada'; exit 1; }
+          test "$HOTEL_OCI_STATE_BUCKET" = 'hotel-isa-terraform-state' || { echo 'Bucket de estado inesperado'; exit 1; }
           OCI_PRIVATE_KEY_PATH="$RUNNER_TEMP/hotel-isa/oci_api_key.pem"
           install -d -m 700 "$(dirname "$OCI_PRIVATE_KEY_PATH")"
           (umask 077; printf '%s\n' "$HOTEL_OCI_API_PRIVATE_KEY" > "$OCI_PRIVATE_KEY_PATH")
@@ -69,6 +71,14 @@ jobs:
             -backend-config="region=$OCI_REGION"
           terraform state list | grep -Fx 'oci_core_instance.hotel'
           terraform state list | grep -Fx 'oci_core_vcn.hotel'
+          while IFS= read -r resource; do
+            case "$resource" in
+              oci_core_vcn.hotel|oci_core_internet_gateway.hotel|oci_core_route_table.public|oci_core_security_list.public|oci_core_subnet.public|oci_core_subnet.private|oci_core_instance.hotel) ;;
+              *) echo "Recurso ajeno en el estado del hotel: $resource"; exit 1 ;;
+            esac
+          done < <(terraform state list)
+          terraform show -json | jq -e --arg compartment "$TF_VAR_compartment_ocid" \
+            '(.values.root_module.resources // []) | all(.[]; .values.compartment_id == $compartment and .values.freeform_tags.project == "hotel-isa")' >/dev/null
 
       - name: Planificar destrucción del estado exclusivo
         run: terraform plan -destroy -input=false -out=destroy.tfplan

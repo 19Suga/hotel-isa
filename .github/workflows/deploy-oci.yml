@@ -97,7 +97,14 @@ jobs:
             -backend-config="region=$OCI_REGION"
           terraform fmt -check
           terraform validate
-          resources="$(terraform state list)"
+          if terraform state list -no-color > "$RUNNER_TEMP/hotel-isa/state-resources.txt" 2> "$RUNNER_TEMP/hotel-isa/state-list.err"; then
+            resources="$(cat "$RUNNER_TEMP/hotel-isa/state-resources.txt")"
+          elif grep -Fq 'No state file was found!' "$RUNNER_TEMP/hotel-isa/state-list.err"; then
+            resources=''
+          else
+            cat "$RUNNER_TEMP/hotel-isa/state-list.err" >&2
+            exit 1
+          fi
           if [ -n "$resources" ]; then
             while IFS= read -r resource; do
               case "$resource" in
@@ -108,7 +115,7 @@ jobs:
           fi
           export TF_VAR_deploy_runner_ssh_cidr="$RUNNER_SSH_CIDR"
           terraform plan -input=false -out=hotel.tfplan
-          terraform show -json hotel.tfplan | jq -e '[.resource_changes[] | select(.change.actions | index("delete"))] | length == 0' >/dev/null
+          terraform show -json hotel.tfplan | jq -e '[(.resource_changes // [])[] | select(.change.actions | index("delete"))] | length == 0' >/dev/null
 
       - name: Crear o actualizar solo recursos del hotel
         id: tf_apply
@@ -160,7 +167,8 @@ jobs:
               json.dump(values, f)
           PY
           export ANSIBLE_SSH_ARGS="-C -o ControlMaster=auto -o ControlPersist=60s -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/hotel-isa/known_hosts"
-          ansible-playbook -i "$HOTEL_PUBLIC_IP," -u ubuntu --private-key "$HOTEL_SSH_KEY_PATH" \
+          printf '[hotel]\n%s\n' "$HOTEL_PUBLIC_IP" > "$RUNNER_TEMP/hotel-isa/inventory.ini"
+          ansible-playbook -i "$RUNNER_TEMP/hotel-isa/inventory.ini" -u ubuntu --private-key "$HOTEL_SSH_KEY_PATH" \
             -e "@$RUNNER_TEMP/hotel-isa/ansible-vars.json" infrastructure/ansible/site.yml
           test "$(curl --fail --silent --show-error --max-time 15 -o /dev/null -w '%{http_code}' "http://$HOTEL_PUBLIC_IP/")" = '200'
 

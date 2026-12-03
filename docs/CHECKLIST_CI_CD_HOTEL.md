@@ -4,7 +4,7 @@ Estado verificado al 3 de diciembre de 2026. La entrega CI/CD de este repositori
 
 ## Revisión antes de llevar cambios a main
 
-- [x] Comprobar las dos carpetas Git. Esta copia está en `dev` y `origin/dev` llegó a `9ced754`; `main` y `origin/main` siguen en `585fcac`. El original permanece en `docs/HOTEL-12-entrega-ingeniero`, cinco commits por delante de su rama remota y con cambios de trabajo sin publicar. No se modificó el original.
+- [x] Comprobar las dos carpetas Git. Esta copia quedó en `dev`; `dev`, `main`, `origin/dev` y `origin/main` apuntan a `4f3e09f`. El original permanece en `docs/HOTEL-12-entrega-ingeniero`, cinco commits por delante de su rama remota y con cambios de trabajo sin publicar. No se modificó el original.
 - [x] Comparar archivos del código fuente y manifiestos presentes en el original con esta copia: 117 coinciden byte a byte (incluidos siete helpers móviles compartidos); cinco difieren en `package.json`, `package-lock.json`, `src/e2e/hotel.spec.ts`, `src/test/integration.test.tsx` y `src/test/setup.ts` de la web. Las diferencias corresponden a dependencias/configuración y pruebas de esta entrega. Otros 99 archivos del original, todos de `HotelApp`, no están en esta copia; la app móvil completa no forma parte de la entrega versionada aquí. Esta comparación no valida las operaciones pendientes de Supabase ni sustituye una revisión funcional de móvil.
 - [x] Publicar en `dev` los commits `6bd727a` y `96d0a1f` y confirmar el SHA remoto `96d0a1f8acfe7ac63536fa4edddd1a63ca992d19`.
 - [x] Verificar [GitHub Actions dev #9](https://github.com/19Suga/hotel-isa/actions/runs/47087679845): estado **Success** para `96d0a1f`, con los jobs `TypeScript, ESLint y Vitest` y `Terraform, Ansible y Compose` aprobados. La suite E2E pública forma parte del job web; las 15 E2E operativas solo se ejecutaron localmente. GitHub mostró tres avisos de dependencias de hooks de React y dos avisos sobre acciones que usan Node.js 20.
@@ -17,9 +17,16 @@ Estado verificado al 3 de diciembre de 2026. La entrega CI/CD de este repositori
 - [x] Comprobar que `dash.cloudflare.com` solicita iniciar sesión en este Chrome; no se identificó una zona o dominio del hotel. No se modificó DNS ni TLS.
 - [x] Preparar en `dev` `deploy-oci.yml` con activación manual y automática condicionada a `HOTEL_DEPLOY_ENABLED=true`, estado exclusivo, imagen por SHA, Ansible, comprobación HTTP y cierre del SSH temporal del runner. `terraform fmt -check` pasó localmente. La ejecución real de este workflow sigue pendiente.
 - [x] Publicar `9ced754` en `origin/dev` y verificar [GitHub Actions dev #11](https://github.com/19Suga/hotel-isa/actions/runs/47091946081): **Success** en `TypeScript, ESLint y Vitest` y `Terraform, Ansible y Compose`. GitHub registró tres avisos de hooks de React y dos avisos de Node.js 20. La validación estática de infraestructura pasó; `deploy-oci.yml` no se ejecutó y OCI no recibió recursos.
+- [x] Publicar `4f3e09f` en `origin/dev` y verificar [GitHub Actions dev #12](https://github.com/19Suga/hotel-isa/actions/runs/47095756582): **Success** en ambos jobs. Avanzar `main` por fast-forward al mismo commit y verificar [GitHub Actions main #6](https://github.com/19Suga/hotel-isa/actions/runs/47096629932): **Success** al construir y publicar la imagen web en Docker Hub. El [workflow OCI #1](https://github.com/19Suga/hotel-isa/actions/runs/47096775360) quedó **Skipped**; no desplegó una VM.
 - [x] Revisar sin crear recursos el formulario OCI en Londres: aparecen `XPJl:UK-LONDON-1-AD-1`, `AD-2` y `AD-3`; Canonical Ubuntu 24.04 Minimal aarch64, compilación `2026.11.05-0`, selecciona `VM.Standard.A1.Flex` con 1 OCPU y 6 GB. El estimador mostró USD 2/mes para el volumen de inicio. Se canceló el formulario; la capacidad real y el OCID de imagen siguen pendientes de comprobar.
-- [ ] Preparar compartimento, bucket de estado exclusivo, credenciales OCI con alcance revisado, clave SSH dedicada y plan de Terraform; comprobar región, imagen ARM64, capacidad y recursos concretos antes del primer `apply`.
+- [x] Crear y verificar el compartimento `hotel-isa` en Londres y el bucket exclusivo `hotel-isa-terraform-state` dentro de él. El bucket aparece privado, estándar, cifrado con clave gestionada por Oracle y con control de versiones activo; al verificarlo tenía 0 objetos y 0 bytes. Su espacio de nombres es `lrq7pb5rxnnx`. No se creó todavía una VM ni se escribió estado Terraform.
+- [x] Consultar desde Cloud Shell los dominios AD-1, AD-2 y AD-3 y la imagen regional `Canonical-Ubuntu-24.04-aarch64-2026.11.05-0` compatible con `VM.Standard.A1.Flex` (`ocid1.image.oc1.uk-london-1.aaaaaaaaspwktwbu7rhxxahpkkomxoodubywaqwehzsp7s4wfhdj4vwpvowa`). En AD-1 la consulta de límites mostró 41 OCPU y 277 GB disponibles a nivel de cuota para el compartimento; esto no garantiza capacidad física al lanzar la VM. La lista de instancias del compartimento estaba vacía.
+- [x] Corregir el inventario del workflow Ansible para que la IP pertenezca al grupo `hotel` y tratar expresamente la ausencia normal de estado en el primer `terraform state list`, sin ocultar otros errores. La ejecución de esos cambios en Actions sigue pendiente.
+- [x] Añadir al workflow de destrucción una lista cerrada de direcciones de recursos Terraform del hotel. La destrucción real y su comprobación siguen pendientes.
+- [x] Generar y comprobar una clave SSH Ed25519 exclusiva para Hotel ISA fuera del repositorio; todavía no está instalada en OCI ni configurada como secreto en GitHub.
+- [ ] Preparar credenciales OCI con alcance revisado y un plan de Terraform; comprobar capacidad real y recursos concretos antes del primer `apply`.
 - [ ] Elegir o registrar un dominio bajo control de la cuenta, conectarlo a Cloudflare y configurar un certificado en el origen para HTTPS. Hasta entonces verificar solo la IP/HTTP cuando exista la VM, sin marcar Cloudflare/HTTPS como aprobado.
+- [x] Confirmar que el usuario todavía no tiene un dominio para Hotel ISA. Cloudflare/HTTPS sigue pendiente; primero se verificará la web por IP/HTTP cuando exista la VM.
 
 ## Repositorio y seguridad
 
@@ -58,12 +65,13 @@ Estado verificado al 3 de diciembre de 2026. La entrega CI/CD de este repositori
 - [x] Validar en [GitHub Actions dev #4](https://github.com/19Suga/hotel-isa/actions/runs/46897480640) Terraform, Ansible y Compose junto con TypeScript, ESLint y Vitest: ambos jobs aprobados, sin crear recursos OCI.
 - [x] Publicar la imagen Docker para AMD64 y ARM64. [GitHub Actions main #4](https://github.com/19Suga/hotel-isa/actions/runs/46900291543) terminó aprobado en el commit `527c0cf`; `docker buildx imagetools inspect rln24/hotel-isa:latest` confirmó `linux/amd64` y `linux/arm64`. El build usa `$BUILDPLATFORM` para compilar los archivos estáticos una sola vez.
 - [x] Añadir `destroy-oci.yml` con ejecución manual exclusiva desde `main`, confirmación literal y verificación de estado `hotel-isa/terraform.tfstate`; pendiente configuración de OCI y prueba real.
+- [x] Publicar `deploy-oci.yml` en `main` con activación manual o automática condicionada a `HOTEL_DEPLOY_ENABLED=true`. La ejecución automática posterior a main #6 se omitió; todavía no se ha ejecutado `apply` ni Ansible sobre OCI.
 - [ ] Configurar HTTPS y la conexión DNS mediante Cloudflare.
-- [ ] Integrar `apply` en `main` y ejecutar Ansible sobre una VM del hotel con acceso SSH autorizado.
+- [ ] Configurar credenciales y recursos exclusivos de OCI, ejecutar `apply` desde `main` y Ansible sobre una VM del hotel con acceso SSH autorizado; verificar la web por IP/HTTP.
 - [ ] Verificar extremo a extremo el despliegue y la destrucción sin afectar otras VM.
 
 ## Límites operativos
 
 - Las RLS, claves y permisos del Supabase en producción se conservan.
-- No se crean recursos OCI ni cambios DNS hasta preparar credenciales, región, costes y plan de reversión.
+- El compartimento y el bucket de estado ya existen. La VM y las reglas públicas de red requieren credenciales, revisión del plan y coste antes de su creación; no se ha cambiado DNS.
 - Los secretos de GitHub Actions están en Settings; nunca en archivos versionados.
